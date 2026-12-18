@@ -139,6 +139,8 @@ macOS 的 `--dir` 目标不会自动生成 `app-update.yml`；因此必须把固
 
 `appId` / bundle identifier 必须保持 `cn.quniv.aivplayer` 不变，否则用户数据目录和更新渠道都会断。新团队在 App Store Connect 的协议必须已经签署，否则公证会返回 `403 A required agreement is missing or has expired`，与证书无关——这个报错通常意味着当前 Secrets 还挂着某个协议过期的旧团队。
 
+**Developer ID 证书只有 1 年有效期，必须每年续签**。2027-02-01 之后旧的 Developer ID 证书颁发机构到期，由 G2 Sub-CA 签发的新证书有效期为一年，因此申请时若被要求选择中介机构，只能选 `G2 Sub-CA (Xcode 11.4.1 or later)`。同团队最多同时持有 5 张 Developer ID Application 证书，可以在旧证到期前先建好新的再替换 Secrets。证书过期不影响已发布软件：Gatekeeper 在用户**安装时**校验证书，只要签名当时证书有效，过期后旧版本仍可下载运行；但新版本和更新必须用新证书重签。若证书被**吊销**则相反，已安装的应用也无法再启动。
+
 更换签名身份有两个必须提前告知用户的后果：
 
 1. **macOS 自动更新跨不过签名身份**：Squirrel.Mac 用当前运行 app 的 designated requirement（含 Team ID）校验更新包，旧签名版本拿到新签名 zip 会被拒绝，只能手动下载 DMG 覆盖安装一次；发布说明必须写明。
