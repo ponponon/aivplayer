@@ -106,6 +106,8 @@
 
 ### 6. GitHub Actions 签名密钥
 
+从注册账号到用户双击的完整流程图（含「做一次 / 每个 App / 每次发布」的频次区分）见 `docs/macos-distribution-flow.html`。
+
 macOS 发布需要在 GitHub Actions Secrets 中配置以下变量：
 
 - `MACOS_CSC_LINK`：`.p12` 文件的 Base64 内容；

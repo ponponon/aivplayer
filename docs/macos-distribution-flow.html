@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>macOS 官网分发全流程 · 从 0 到用户双击</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5c6b7c;
+    --faint: #8a97a8;
+    --line: #e4e8ee;
+    --line-strong: #cfd6e0;
+    --accent: #2563eb;
+    --accent-bg: #eef4ff;
+    --accent-border: #c7dcff;
+    --apple: #111827;
+    --apple-bg: #eef0f4;
+    --once: #2563eb;
+    --once-bg: #eef4ff;
+    --once-bd: #c7dcff;
+    --perapp: #7c3aed;
+    --perapp-bg: #f4efff;
+    --perapp-bd: #ddcfff;
+    --perrel: #0f766e;
+    --perrel-bg: #e6f7f3;
+    --perrel-bd: #b6e6da;
+    --warn: #b45309;
+    --warn-bg: #fff7ea;
+    --warn-bd: #f6d9ab;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 28px rgba(16, 24, 40, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --ink: #e6edf3;
+      --muted: #9aa7b4;
+      --faint: #6e7d8c;
+      --line: #262e38;
+      --line-strong: #36414d;
+      --accent: #7ea6ff;
+      --accent-bg: #16233c;
+      --accent-border: #274065;
+      --apple: #f0f6fc;
+      --apple-bg: #1e242c;
+      --once: #8ab4ff;
+      --once-bg: #16233c;
+      --once-bd: #2a4364;
+      --perapp: #c4a2ff;
+      --perapp-bg: #231b3a;
+      --perapp-bd: #3d2f60;
+      --perrel: #5fd6c2;
+      --perrel-bg: #112b28;
+      --perrel-bd: #1f4f49;
+      --warn: #ffc46b;
+      --warn-bg: #2c2213;
+      --warn-bd: #4a3a1e;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 22px 72px; }
+
+  header.hero { padding: 8px 0 26px; }
+  .eyebrow {
+    font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--faint); margin: 0 0 10px;
+  }
+  h1 { font-size: 30px; line-height: 1.28; margin: 0 0 12px; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .lead { margin: 0; color: var(--muted); max-width: 780px; font-size: 15px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 600; padding: 6px 12px;
+    border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .b-once { color: var(--once); background: var(--once-bg); border-color: var(--once-bd); }
+  .b-app { color: var(--perapp); background: var(--perapp-bg); border-color: var(--perapp-bd); }
+  .b-rel { color: var(--perrel); background: var(--perrel-bg); border-color: var(--perrel-bd); }
+
+  section { margin-top: 34px; }
+  h2 { font-size: 19px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 22px;
+  }
+
+  /* ---------- 三样材料 ---------- */
+  .materials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mat {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mat .kicker { font-size: 12px; color: var(--faint); letter-spacing: .04em; }
+  .mat h3 { font-size: 16px; margin: 0; }
+  .mat .tag {
+    align-self: flex-start; font-size: 12px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .mat p { margin: 0; font-size: 13px; color: var(--muted); }
+  .mat code { font-size: 12px; }
+
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .92em;
+    background: var(--apple-bg);
+    padding: 1px 6px; border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+
+  /* ---------- 流程时间线 ---------- */
+  .stage { margin-bottom: 22px; }
+  .stage-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .stage-head h2 { margin: 0; }
+  .stage-body {
+    border-left: 3px solid var(--line-strong);
+    margin-left: 11px; padding-left: 24px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .stage.once .stage-body { border-left-color: var(--once-bd); }
+  .stage.perapp .stage-body { border-left-color: var(--perapp-bd); }
+  .stage.perrel .stage-body { border-left-color: var(--perrel-bd); }
+
+  .step {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 16px;
+    display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: start;
+  }
+  .step .num {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 12.5px; font-weight: 700;
+    background: var(--apple-bg); color: var(--ink);
+    border: 1px solid var(--line);
+    margin-top: 1px;
+  }
+  .step .title { font-weight: 600; font-size: 14.5px; }
+  .step .desc { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .step .desc strong { color: var(--ink); font-weight: 600; }
+  .step .side { font-size: 12px; color: var(--faint); white-space: nowrap; padding-top: 3px; }
+  .step .who { display: block; margin-top: 5px; font-size: 12px; color: var(--faint); }
+
+  /* ---------- 频次表 ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--faint); font-weight: 600; letter-spacing: .03em; }
+  td:first-child { font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .dot.o { background: var(--once); }
+  .dot.a { background: var(--perapp); }
+  .dot.r { background: var(--perrel); }
+  .dot.u { background: var(--faint); }
+
+  /* ---------- 10 个 App 示意 ---------- */
+  .ten { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: center; }
+  .central {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .central .name { font-weight: 700; font-size: 14px; }
+  .central .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .app-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .app {
+    background: var(--perapp-bg); border: 1px solid var(--perapp-bd);
+    color: var(--perapp); border-radius: 10px;
+    padding: 10px 6px; text-align: center; font-size: 12.5px; font-weight: 600;
+  }
+
+  /* ---------- 用户机器 ---------- */
+  .machine { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; align-items: stretch; }
+  .gate {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px;
+  }
+  .gate .gnum { font-size: 11px; color: var(--faint); letter-spacing: .05em; }
+  .gate .gtitle { font-weight: 600; font-size: 13.5px; margin-top: 3px; }
+  .gate .gdesc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .gate.block { border-color: var(--warn-bd); background: var(--warn-bg); }
+  .gate.block .gtitle { color: var(--warn); }
+
+  /* ---------- 误解 ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .myth {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 15px 16px;
+  }
+  .myth .q { font-size: 12px; color: var(--faint); margin: 0 0 4px; }
+  .myth .a { margin: 0; font-size: 13.5px; }
+  .myth .a b { font-weight: 600; }
+
+  .keyrow { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+  .kline { display: flex; gap: 10px; font-size: 13px; color: var(--muted); align-items: baseline; }
+  .kline .k { color: var(--ink); font-weight: 600; min-width: 92px; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px; }
+
+  @media (max-width: 860px) {
+    .materials, .grid2 { grid-template-columns: 1fr; }
+    .ten { grid-template-columns: 1fr; }
+    .machine { grid-template-columns: 1fr 1fr; }
+    .step { grid-template-columns: 30px 1fr; }
+    .step .side { display: none; }
+    h1 { font-size: 24px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .panel, .mat, .step, .gate, .myth { box-shadow: none; break-inside: avoid; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <p class="eyebrow">macOS · 官网分发</p>
+    <h1>从 0 到用户双击：<br>你只需要准备 <span>3 样东西</span>，Apple 回你 2 张票据</h1>
+    <p class="lead">
+      目标：把打包好的 App（DMG）放到自己官网，用户下载后双击，<strong>不出现「无法验证开发者」</strong>，正常打开。
+      这张图把 Apple 开发者后台、本机钥匙串、GitHub Actions 和用户电脑上的 Gatekeeper 串成一条线。
+    </p>
+    <div class="legend">
+      <span class="badge b-once">只做一次 · 账号级 · 10 个 App 共用</span>
+      <span class="badge b-app">每个 App 做一次</span>
+      <span class="badge b-rel">每次发布 / 每个产物</span>
+    </div>
+  </header>
+
+  <!-- 三样材料 -->
+  <section>
+    <h2>先认识三样东西</h2>
+    <p class="sub">后面所有步骤都在围绕它们转。注意：私钥和证书是两回事，p12 是「证书 + 私钥」的打包。</p>
+    <div class="materials">
+      <div class="mat">
+        <span class="kicker">STUFF 01 · 签名用</span>
+        <h3>Developer ID Application 证书</h3>
+        <span class="tag badge b-once" style="padding:3px 9px">一次</span>
+        <p>向 Apple 申请的身份证明。装在钥匙串里，和本机私钥配对；导出的 <code>.p12</code> 是证书 + 私钥的一包。
+        它回答：<strong>这个 App 是谁做的</strong>。</p>
+      </div>
+      <div class="mat">
+        <span class="kicker">STUFF 02 · 公证用</span>
+        <h3>App Store Connect API Key</h3>
+        <span class="tag badge b-once" style="padding:3px 9px">一次</span>
+        <p>一个 <code>.p8</code> 私钥 + Key ID + Issuer ID。用来调用 Apple 公证接口。
+        它回答：<strong>谁有权把成品交给 Apple 扫描</strong>。和上架 App Store 无关。</p>
+      </div>
+      <div class="mat">
+        <span class="kicker">STUFF 03 · 自动化用</span>
+        <h3>GitHub Secrets</h3>
+        <span class="tag badge b-once" style="padding:3px 9px">每仓库一次</span>
+        <p>把上面两样（共 5 个值）放进仓库 → Settings → Secrets → Actions。
+        CI 每次打包时读取，临时导入钥匙串和临时文件，跑完即弃。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段 A -->
+  <section class="stage once">
+    <div class="stage-head">
+      <h2>A · 账号层准备</h2>
+      <span class="badge b-once">只做一次</span>
+    </div>
+    <div class="stage-body">
+      <div class="step">
+        <span class="num">A1</span>
+        <div>
+          <div class="title">加入 Apple Developer Program</div>
+          <div class="desc">个人账号即可，<strong>$99/年</strong>。免费 Personal Team 只能拿 Apple Development，不能分发、不能公证。</div>
+        </div>
+        <span class="side">developer.apple.com/programs</span>
+      </div>
+      <div class="step">
+        <span class="num">A2</span>
+        <div>
+          <div class="title">本机生成密钥对 + CSR</div>
+          <div class="desc">钥匙串访问 → 证书助理 → 从证书颁发机构请求证书。CSR 里只有<strong>公钥</strong>，私钥永远不出你的 Mac。</div>
+        </div>
+        <span class="side">.certSigningRequest</span>
+      </div>
+      <div class="step">
+        <span class="num">A3</span>
+        <div>
+          <div class="title">申请 Developer ID Application 证书</div>
+          <div class="desc">开发者后台 → Certificates → <code>+</code> → 选 <strong>Developer ID Application</strong> → 上传 CSR → 下载 <code>.cer</code> → 双击导入钥匙串。</div>
+        </div>
+        <span class="side">.cer</span>
+      </div>
+      <div class="step">
+        <span class="num">A4</span>
+        <div>
+          <div class="title">导出 .p12</div>
+          <div class="desc">钥匙串「我的证书」右键该证书 → 导出 → 格式选「个人信息交换 (.p12)」→ <strong>自己设一个密码</strong>（= 后面 Secrets 里的 <code>MACOS_CSC_KEY_PASSWORD</code>）。</div>
+        </div>
+        <span class="side">.p12</span>
+      </div>
+      <div class="step">
+        <span class="num">A5</span>
+        <div>
+          <div class="title">生成 App Store Connect API Key</div>
+          <div class="desc">App Store Connect → 用户和访问 → 集成 → 团队密钥 → <code>+</code>（角色 Admin/App Manager）。记下 <strong>Key ID</strong> 与 <strong>Issuer ID</strong>，下载 <code>.p8</code>——<strong>只可下载一次</strong>。</div>
+        </div>
+        <span class="side">AuthKey_XXXXXXXXXX.p8</span>
+      </div>
+      <div class="step">
+        <span class="num">A6</span>
+        <div>
+          <div class="title">把 5 个值写进 GitHub Secrets</div>
+          <div class="desc"><code>MACOS_CSC_LINK</code>（p12 的 base64）、<code>MACOS_CSC_KEY_PASSWORD</code>、<code>APPLE_API_KEY</code>（p8 正文）、<code>APPLE_API_KEY_ID</code>、<code>APPLE_API_ISSUER</code>。</div>
+        </div>
+        <span class="side">repo → Settings → Secrets → Actions</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段 B -->
+  <section class="stage perapp">
+    <div class="stage-head">
+      <h2>B · 每个 App 要做的事</h2>
+      <span class="badge b-app">10 个 App = 10 次</span>
+    </div>
+    <div class="stage-body">
+      <div class="step">
+        <span class="num">B1</span>
+        <div>
+          <div class="title">确定唯一 bundle identifier</div>
+          <div class="desc">如 <code>cn.quniv.aivplayer</code>。发布后不要改，用户数据目录与更新渠道都绑着它。</div>
+        </div>
+        <span class="side">每 App 唯一</span>
+      </div>
+      <div class="step">
+        <span class="num">B2</span>
+        <div>
+          <div class="title">打包与签名配置</div>
+          <div class="desc">electron-builder 的 <code>mac</code> 段、<code>dmg.sign: true</code>、<code>app-update.yml</code>、版本号、图标等。同一个脚手架复制即可。</div>
+        </div>
+        <span class="side">项目内配置</span>
+      </div>
+    </div>
+    <div class="tens" style="margin-top:14px">
+      <div class="panel" style="padding:18px">
+        <div class="ten">
+          <div class="central">
+            <div class="name">1 张 Developer ID 证书</div>
+            <div class="note">+ 1 个 API Key</div>
+            <div class="note">账号级 · 所有 App 共用</div>
+          </div>
+          <div>
+            <div class="app-grid">
+              <div class="app">App 1</div><div class="app">App 2</div><div class="app">App 3</div><div class="app">App 4</div><div class="app">App 5</div>
+              <div class="app">App 6</div><div class="app">App 7</div><div class="app">App 8</div><div class="app">App 9</div><div class="app">App 10</div>
+            </div>
+            <p class="sub" style="margin:10px 0 0">证书和 API Key 只在<strong>账号层</strong>申请一次；每个 App 只多出 <code>bundle ID</code> 和打包配置。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段 C -->
+  <section class="stage perrel">
+    <div class="stage-head">
+      <h2>C · 每次发布流水线</h2>
+      <span class="badge b-rel">每次发版都跑</span>
+    </div>
+    <div class="stage-body">
+      <div class="step">
+        <span class="num">C1</span>
+        <div>
+          <div class="title">构建 .app</div>
+          <div class="desc">npm build 后由 electron-builder 打出 <code>.app</code>（先带 <code>-c.mac.notarize=false</code>，公证交给下一步）。</div>
+        </div>
+        <span class="side">本地/runner</span>
+      </div>
+      <div class="step">
+        <span class="num">C2</span>
+        <div>
+          <div class="title">签名 .app</div>
+          <div class="desc">用 <code>.p12</code> 导入的临时钥匙串身份 <code>codesign</code>。产物仍是同一个 .app，增加签名与 <code>_CodeSignature</code>。</div>
+        </div>
+        <span class="side">用 p12</span>
+      </div>
+      <div class="step">
+        <span class="num">C3</span>
+        <div>
+          <div class="title">公证 .app</div>
+          <div class="desc">打包 zip → <code>notarytool submit</code>（用 p8 + Key ID + Issuer）→ 轮询到 <code>Accepted</code>，拿到 ticket。</div>
+        </div>
+        <span class="side">用 p8</span>
+      </div>
+      <div class="step">
+        <span class="num">C4</span>
+        <div>
+          <div class="title">staple .app</div>
+          <div class="desc">把 ticket 钉进 app，之后离线也能通过 Gatekeeper 的公证检查。</div>
+        </div>
+        <span class="side">xcrun stapler</span>
+      </div>
+      <div class="step">
+        <span class="num">C5</span>
+        <div>
+          <div class="title">打 DMG 并签名 DMG</div>
+          <div class="desc"><code>dmg.sign: true</code> 用同一张 Application 证书签容器。用户实际下载的是 DMG，它必须自己带签名。</div>
+        </div>
+        <span class="side">用 p12</span>
+      </div>
+      <div class="step">
+        <span class="num">C6</span>
+        <div>
+          <div class="title">公证 DMG + staple DMG</div>
+          <div class="desc">DMG 是后打的容器，electron-builder 的公证不覆盖它，必须再 submit 一次，再 staple/validate。</div>
+        </div>
+        <span class="side">用 p8</span>
+      </div>
+      <div class="step">
+        <span class="num">C7</span>
+        <div>
+          <div class="title">重算 DMG 校验和</div>
+          <div class="desc">staple 会改变 DMG 字节与大小，<code>latest-mac.yml</code> 里该 DMG 的 <code>sha512</code>/<code>size</code> 必须更新，否则元数据对不上产物。</div>
+        </div>
+        <span class="side">refresh-mac-dmg-checksum</span>
+      </div>
+      <div class="step">
+        <span class="num">C8</span>
+        <div>
+          <div class="title">上传分发</div>
+          <div class="desc">GitHub Releases / Cloudflare R2 / 官网下载页，同时上传 <code>latest-mac.yml</code> 与 zip，供自动更新使用。</div>
+        </div>
+        <span class="side">GitHub Releases · R2 · 官网</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段 D：用户机器 -->
+  <section>
+    <h2>D · 用户电脑上发生的事（Gatekeeper）</h2>
+    <p class="sub">macOS 不信任任何从网络下载的文件。浏览器会给它打上 quarantine 标记，双击时系统逐项检查——这也是为什么签名和公证缺一不可。</p>
+    <div class="machine">
+      <div class="gate">
+        <div class="gnum">STEP 1</div>
+        <div class="gtitle">下载 DMG</div>
+        <div class="gdesc">来自浏览器 → quarantine 标记。</div>
+      </div>
+      <div class="gate">
+        <div class="gnum">STEP 2</div>
+        <div class="gtitle">校验签名</div>
+        <div class="gdesc">证书链 → Apple Root；来自 <code>.p12</code>。</div>
+      </div>
+      <div class="gate">
+        <div class="gnum">STEP 3</div>
+        <div class="gtitle">校验公证票据</div>
+        <div class="gdesc">staple 过的 ticket；来自 <code>.p8</code> 的公证。</div>
+      </div>
+      <div class="gate block">
+        <div class="gnum">RESULT</div>
+        <div class="gtitle">不通过 = 被拦</div>
+        <div class="gdesc">「无法验证开发者」/「已损坏」→ 只能右键强行打开。</div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:12px">两步都过 → 正常双击打开；之后每次启动也会复用已 staple 的票据离线复验。</p>
+  </section>
+
+  <!-- 频次表 -->
+  <section>
+    <h2>谁做一次，谁要重复</h2>
+    <p class="sub">以「10 个 App、每个发 5 个版本」为例。</p>
+    <div class="panel" style="padding:6px 14px">
+      <table>
+        <thead>
+          <tr><th>项目</th><th>频率</th><th>数量示例</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Apple Developer Program 会员</td><td><span class="dot o"></span>账号一次</td><td>1</td><td>年费 $99，个人账号即可</td></tr>
+          <tr><td>Developer ID Application 证书</td><td><span class="dot o"></span>账号一次</td><td>1</td><td>一张证书签所有 App；丢了可吊销重签</td></tr>
+          <tr><td>导出的 .p12</td><td><span class="dot o"></span>账号一次</td><td>1</td><td>同一张证书可导出多份，注意保管密码</td></tr>
+          <tr><td>App Store Connect API Key</td><td><span class="dot o"></span>账号一次</td><td>1</td><td>一个 key 供所有 App 与 CI 使用</td></tr>
+          <tr><td>GitHub Secrets（5 个值）</td><td><span class="dot o"></span>每仓库一次</td><td>1 套</td><td>值不可回读；换号/换仓库需重设</td></tr>
+          <tr><td>bundle identifier</td><td><span class="dot a"></span>每 App</td><td>10</td><td>如 <code>cn.quniv.xxx</code>，保持唯一</td></tr>
+          <tr><td>打包 / 签名 / 更新配置</td><td><span class="dot a"></span>每 App</td><td>10 份</td><td>electron-builder 配置、图标、版本号</td></tr>
+          <tr><td>签名 + 公证 + staple（app 与 DMG）</td><td><span class="dot r"></span>每次发布</td><td>10 App × 5 版 = 50 次</td><td>自动化：CI 每次打包都会跑</td></tr>
+          <tr><td>公证票据 ticket</td><td><span class="dot r"></span>每个产物</td><td>每次 2 张（app、DMG）</td><td>不是预先采购的，每次公证由 Apple 颁发</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 常见误解 -->
+  <section>
+    <h2>容易绕晕的 6 个概念</h2>
+    <div class="grid2">
+      <div class="myth">
+        <p class="q">证书 = 公钥吗？公钥在哪？</p>
+        <p class="a"><b>证书不是公钥。</b>证书 = 你的公钥 + 身份信息（名字/Team ID）+ 有效期 + Apple 的签名。公钥就装在证书里，所以你不会另外收到一个「公钥文件」。<b>私钥在你本机生成，永不上传。</b></p>
+      </div>
+      <div class="myth">
+        <p class="q">.p12 里装的是什么？</p>
+        <p class="a"><b>证书 + 私钥的加密打包</b>（PKCS#12，Windows 上叫 .pfx，同一个东西）。签名时必须两者都在。只放公钥没用——公钥只能验签，不能签。</p>
+      </div>
+      <div class="myth">
+        <p class="q">.p8 和 .p12 缺一不可吗？</p>
+        <p class="a">做「官网分发 + 无警告打开」要公证时：<b>.p12 必须</b>（签 app/DMG），<b>.p8 或 Apple ID+专用密码二选一</b>（换公证票据）。不公证也能跑，但用户首次要右键绕过。</p>
+      </div>
+      <div class="myth">
+        <p class="q">API Key 是上架 App Store 用的？</p>
+        <p class="a"><b>不是。</b>它是调用 Apple <b>公证服务</b>的凭据。官网分发同样要调公证服务，所以同样需要它（或替代的 Apple ID 凭据）。上架才需要的是 Apple Distribution 证书、App 记录、审核。</p>
+      </div>
+      <div class="myth">
+        <p class="q">钥匙串要一直留着吗？</p>
+        <p class="a">证书装在钥匙串里是为了让 <code>codesign</code> 能读到「证书+私钥」。CI 上每次临时导入、用完销毁；你本地导出 .p12 后，文件本身也不必一直留（妥善保管即可），但钥匙串里的身份别乱删。</p>
+      </div>
+      <div class="myth">
+        <p class="q">签完名再公证，公证会改文件吗？</p>
+        <p class="a">公证不改 app；<code>staple</code> 才往文件里写入票据。但 DMG 一旦 staple 字节就变了，<code>latest-mac.yml</code> 的校验和必须重算——CI 里已自动处理。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    本仓库对应实现：<code>.github/workflows/release.yml</code>（build-macos / Notarize macOS app / Notarize macOS disk image）、
+    <code>scripts/set-macos-signing-secrets.sh</code>、<code>scripts/refresh-mac-dmg-checksum.mjs</code>；
+    文字版清单见 <code>docs/RELEASE.md</code> 第 6–8 节。
+  </footer>
+
+</main>
+</body>
+</html>
